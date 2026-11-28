@@ -1,0 +1,5 @@
+FROM scratch
+COPY --chmod=0755 migration-assist /usr/local/bin/migration-assist
+COPY migrations /migrations
+
+ENTRYPOINT ["/usr/local/bin/migration-assist"]

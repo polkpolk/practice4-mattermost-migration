@@ -1,0 +1,51 @@
+name: pr4-mattermost
+
+services:
+  mattermost:
+    image: mattermost/mattermost-team-edition:9.5.0
+    ports:
+      - "127.0.0.1:8065:8065"
+    environment:
+      MM_SQLSETTINGS_DRIVERNAME: mysql
+      MM_SQLSETTINGS_DATASOURCE: "mmuser:${DB_MYSQL_APP_PASSWORD:?required}@tcp(db-mysql:3306)/mattermost?charset=utf8mb4&readTimeout=30s&writeTimeout=30s"
+      MM_SERVICESETTINGS_SITEURL: http://localhost:8065
+      MM_TEAMSETTINGS_ENABLEOPENSERVER: "false"
+      MM_PLUGINSETTINGS_ENABLE: "false"
+    volumes:
+      - mattermost_data:/mattermost/data
+    networks:
+      - mattermost_network
+    depends_on:
+      db-mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db-mysql:
+    image: mysql:8.0
+    command:
+      - --default-authentication-plugin=mysql_native_password
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_general_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_MYSQL_ROOT_PASSWORD:?required}
+      MYSQL_DATABASE: mattermost
+      MYSQL_USER: mmuser
+      MYSQL_PASSWORD: ${DB_MYSQL_APP_PASSWORD:?required}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - mattermost_network
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql -h 127.0.0.1 -u mmuser mattermost -N -e 'SELECT 1' >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+    restart: unless-stopped
+
+networks:
+  mattermost_network:
+    driver: bridge
+
+volumes:
+  mattermost_data:
+  mysql_data:

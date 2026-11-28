@@ -1,0 +1,8 @@
+.env
+.env.*
+*.sql
+*.load
+__pycache__/
+backups/
+runner/
+*.dpapi.json

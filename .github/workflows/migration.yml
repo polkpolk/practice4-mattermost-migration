@@ -1,0 +1,35 @@
+name: Mattermost migration
+
+on:
+  push:
+    branches: [migration]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr4-mattermost
+  cancel-in-progress: false
+
+jobs:
+  migrate-and-deploy:
+    runs-on: [self-hosted, Windows, X64, practice4-mattermost]
+    timeout-minutes: 60
+    env:
+      DB_MYSQL_ROOT_PASSWORD: ${{ secrets.DB_MYSQL_ROOT_PASSWORD }}
+      DB_MYSQL_APP_PASSWORD: ${{ secrets.DB_MYSQL_APP_PASSWORD }}
+      DB_POSTGRES_PASSWORD: ${{ secrets.DB_POSTGRES_PASSWORD }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Back up, migrate and verify
+        shell: cmd
+        env:
+          PR4_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          py -3 --version
+          py -3 scripts\migrate.py
