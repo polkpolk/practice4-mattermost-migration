@@ -1,6 +1,7 @@
 """Migrate the dedicated practice stack on the runner's Docker Desktop daemon."""
 
 from hashlib import sha256
+from http.client import HTTPException
 import io
 import json
 import os
@@ -12,8 +13,7 @@ import sys
 import tarfile
 from tempfile import TemporaryDirectory
 import time
-from urllib.error import URLError
-from urllib.request import urlopen
+from urllib.request import ProxyHandler, build_opener, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 LEGACY = ("compose", "-f", "legacy/docker-compose.yml")
@@ -236,13 +236,14 @@ def deploy(version, remove_orphans=False):
 
     deadline = time.monotonic() + 360
     url = "http://127.0.0.1:8065/api/v4/system/ping"
+    local_http = build_opener(ProxyHandler({}))
     while time.monotonic() < deadline:
         try:
-            with urlopen(url, timeout=5) as response:
+            with local_http.open(url, timeout=5) as response:
                 if response.status == 200 and json.load(response).get("status", "").lower() == "ok":
                     print(f"Mattermost {version}: HTTP 200, status OK.")
                     return
-        except (URLError, TimeoutError, ValueError):
+        except (OSError, HTTPException, ValueError):
             pass
         time.sleep(4)
     raise RuntimeError(f"Mattermost {version} did not pass /api/v4/system/ping within six minutes.")
